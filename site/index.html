@@ -597,9 +597,26 @@ function search(q){
 }
 // state
 let state={plants:[],meds:[],q:"",view:"fr",lang:(navigator.language||"fr").toLowerCase().startsWith("en")?"en":"fr"};
-try{const s=JSON.parse(localStorage.getItem("hdp-state")||"null"); if(s&&(s.lang==="fr"||s.lang==="en")) state.lang=s.lang;}catch(e){}
-if(!Array.isArray(state.custom)) state.custom=[];
-if(!Array.isArray(state.cplants)) state.cplants=[];
+try {
+  const saved = JSON.parse(localStorage.getItem("hdp-state") || "null");
+  if (saved?.lang === "fr" || saved?.lang === "en") state.lang = saved.lang;
+  if (saved?.mv === 2) {
+    if (Array.isArray(saved.plants)) {
+      const plantIds = new Set(PLANTS.map(plant => plant.id));
+      state.plants = [...new Set(saved.plants.filter(id => plantIds.has(id)))];
+    }
+    if (Array.isArray(saved.meds)) {
+      state.meds = [...new Set(saved.meds.filter(index => Number.isInteger(index) && index >= 0 && index < BASE))];
+    }
+    const restoreNames = names => Array.isArray(names)
+      ? [...new Set(names.filter(name => typeof name === "string").map(name => name.trim()).filter(Boolean))]
+      : [];
+    state.custom = restoreNames(saved.custom);
+    state.cplants = restoreNames(saved.cplants);
+  }
+} catch (_) {}
+state.custom ??= [];
+state.cplants ??= [];
 function syncCustom(){ MEDS.length=BASE; const keep=state.meds.filter(i=>i<BASE); state.custom.forEach(n=>{MEDS.push([n,"non répertorié",[n]]); keep.push(MEDS.length-1);}); state.meds=keep; }
 syncCustom();
 const save=()=>{try{localStorage.setItem("hdp-state",JSON.stringify({plants:state.plants,meds:state.meds.filter(i=>i<BASE),custom:state.custom,cplants:state.cplants,lang:state.lang,mv:2}))}catch(e){}};
