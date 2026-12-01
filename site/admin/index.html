@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Validation · Herbes du Pays & Meds</title>
+<style>
+:root{--ink:#13241F;--muted:#5E6B66;--green:#1F5C39;--line:#DCE3E0}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#F3F5F4;color:var(--ink);font-size:16px}
+header{background:var(--green);color:#fff;padding:18px 20px}header h1{margin:0;font-size:20px}header p{margin:4px 0 0;opacity:.85;font-size:14px}
+main{max-width:760px;margin:0 auto;padding:16px}
+.card{background:#fff;border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+input{width:100%;min-height:46px;padding:0 12px;border:1.5px solid #9DB5A9;border-radius:10px;font:inherit}
+button{min-height:44px;padding:0 16px;border-radius:10px;border:0;font:inherit;font-weight:600;cursor:pointer}
+.b1{background:var(--green);color:#fff}.b2{background:#fff;color:var(--ink);border:1.5px solid var(--line)}.b3{background:#FBEAEA;color:#8A1C1C}
+button:focus-visible,input:focus-visible{outline:3px solid #1F3A93;outline-offset:2px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.tabs button[aria-pressed=true]{background:var(--ink);color:#fff}
+.item{border-top:1px solid var(--line);padding:12px 0}.item:first-of-type{border-top:0}
+.meta{color:var(--muted);font-size:14px;margin-top:2px}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:#E7EFEA;color:var(--green);margin-right:6px;text-transform:uppercase;letter-spacing:.4px}
+.err{color:#8A1C1C}
+</style></head><body>
+<header><h1>Validation des propositions</h1><p>Herbes du Pays &amp; Meds · page réservée à la pharmacienne</p></header>
+<main id="m"></main>
+<script>
+const PL={"P01": "Kinkéliba", "P02": "Oseille de Guinée", "P03": "Vernonie", "P04": "Basilic africain", "P05": "Margose", "P06": "Phyllanthe amer", "P07": "Citronnelle", "P08": "Baobab", "P09": "Karité", "P10": "Kola", "P11": "Petit kola", "P12": "Poivre de Guinée", "P13": "Tétrapleura", "P14": "Corossol", "P15": "Goyavier", "P16": "Neem", "P17": "Nigelle", "P18": "Dartrier", "P19": "Faux kinkéliba", "P20": "Séné", "P21": "Tamarinier", "P22": "Euphorbe", "P23": "Roi des herbes", "P24": "Saucissonnier", "P25": "Pêcher africain", "P26": "Thé de Gambie", "P27": "Chrysanthellum", "P28": "Carapa", "P29": "Fagara", "P30": "Mitracarpe", "P31": "Kalanchoé", "P32": "Anacardier", "P33": "Pied d'éléphant", "P34": "Picralima", "P35": "Cissampelos", "P36": "Pourpier", "P37": "Piment", "P38": "Néré", "P39": "Herbe du Laos", "P40": "Arbre à violettes", "P41": "Pois rouge", "P42": "Pignon d'Inde", "P43": "Pommier de Sodome", "P44": "Ricin", "P45": "Pervenche de Madagascar", "P46": "Trompette des anges", "P47": "Rue des jardins", "P48": "Éphédra", "P49": "Argémone du Mexique", "P50": "Ginkgo", "P51": "Millepertuis", "P52": "Ginseng", "P53": "Fenugrec", "P54": "Thé vert", "P55": "Hydrocotyle", "P56": "Pois mascate", "P57": "Garcinia cambogia", "P58": "Griffe du diable", "P59": "Aubépine", "P60": "Prune mombin", "P61": "Armoise annuelle", "P62": "Moringa", "P63": "Gingembre", "P64": "Héliotrope indien", "P65": "Bois bandé africain", "P66": "Stévia"};
+const esc=s=>(s||"").toString().replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let pw=""; try{pw=sessionStorage.getItem("hdp-admin")||"";}catch(_){}
+let status="new";
+const m=document.getElementById("m");
+async function api(path,opt={}){const r=await fetch(path,{...opt,headers:{...(opt.headers||{}),authorization:"Bearer "+pw,"content-type":"application/json"}}); if(r.status===401) throw new Error("401"); if(!r.ok) throw new Error(r.status); return r.json();}
+function login(msg){
+  m.innerHTML=`<div class="card"><h2 style="margin-top:0;font-size:18px">Connexion</h2><label for="pw">Mot de passe</label><input id="pw" type="password" autocomplete="current-password" style="margin:6px 0 12px"><button class="b1" id="go">Entrer</button>${msg?`<p class="err">${esc(msg)}</p>`:""}</div>`;
+  const go=()=>{pw=document.getElementById("pw").value; try{sessionStorage.setItem("hdp-admin",pw);}catch(_){} load();};
+  document.getElementById("go").onclick=go; document.getElementById("pw").onkeydown=e=>{if(e.key==="Enter")go();}; document.getElementById("pw").focus();
+}
+async function load(){
+  if(!pw) return login();
+  m.innerHTML=`<div class="card">Chargement…</div>`;
+  let items; try{items=(await api("/api/admin/list?status="+status)).items;}catch(e){ if(e.message==="401"){try{sessionStorage.removeItem("hdp-admin");}catch(_){} pw=""; return login("Mot de passe incorrect.");} m.innerHTML=`<div class="card err">Impossible de charger les propositions (${esc(e.message)}). Vérifiez la base de données dans Cloudflare.</div>`; return;}
+  const tab=(k,l)=>`<button class="b2" data-st="${k}" aria-pressed="${status===k}">${l}</button>`;
+  const groups=[["avis","Avis des visiteurs (privés, jamais publiés)"],["nom","Noms dans une langue"],["medicament","Médicaments absents de la liste"],["plante","Plantes absentes de la base"]];
+  let h=`<div class="tabs">${tab("new","À traiter")}${tab("ok","Validées")}${tab("vue","Vues")}${tab("non","Refusées")}<button class="b2" id="out" style="margin-left:auto">Se déconnecter</button></div>`;
+  groups.forEach(([k,l])=>{const L=items.filter(i=>i.type===k);
+    h+=`<div class="card"><h2 style="margin:0 0 4px;font-size:18px">${l} (${L.length})</h2>${k==="nom"&&status==="new"?`<p class="meta" style="margin:0 0 6px">« Valider » ajoute le nom à l'application pour tout le monde.</p>`:""}`;
+    if(k==="avis"){const N=L.map(i=>+i.sci).filter(Boolean);h+=N.length?`<p class="meta" style="margin:0 0 6px">Note moyenne : <b>${(N.reduce((a,b)=>a+b,0)/N.length).toFixed(1)} / 5</b> sur ${N.length} avis noté(s).</p>`:"";
+      h+=L.map(i=>`<div class="item"><div><span class="tag">${i.lang==="en"?"EN":"FR"}</span><b style="color:#A33B20;letter-spacing:1px">${i.sci?"★".repeat(+i.sci)+"☆".repeat(5-i.sci):"sans note"}</b>${i.use?` · aide pour parler au soignant : <b>${esc(i.use)}</b>`:""}</div>
+      <p style="margin:6px 0 0;white-space:pre-wrap">${esc(i.name)}</p>
+      <div class="meta">${i.pid?esc(i.pid)+" · ":""}${i.pays?esc(i.pays)+" · ":""}${esc((i.created_at||"").slice(0,10))}</div>
+      <div class="row">${status!=="vue"?`<button class="b1" data-id="${i.id}" data-to="vue">Marquer comme lu</button>`:""}${status!=="non"?`<button class="b3" data-id="${i.id}" data-to="non">Écarter</button>`:""}${status!=="new"?`<button class="b2" data-id="${i.id}" data-to="new">Remettre à traiter</button>`:""}</div></div>`).join("")||`<p class="meta">Aucun avis.</p>`;
+      h+=`</div>`;return;}
+    h+=L.map(i=>`<div class="item"><div><span class="tag">${esc(i.lang||"langue ?")}</span><b>${esc(i.name)}</b></div>
+      <div class="meta">${k==="nom"?`pour ${esc(PL[i.pid]||i.pid)} (<i>${esc(i.sci)}</i>) · `:""}${i.pays?esc(i.pays)+" · ":""}${esc((i.created_at||"").slice(0,10))}</div>
+      ${i.use?`<p style="margin:6px 0 0">${esc(i.use)}</p>`:""}
+      <div class="row">${status!=="ok"&&k==="nom"?`<button class="b1" data-id="${i.id}" data-to="ok">Valider</button>`:""}${status!=="vue"&&k!=="nom"?`<button class="b1" data-id="${i.id}" data-to="vue">Marquer comme vue</button>`:""}${status!=="non"?`<button class="b3" data-id="${i.id}" data-to="non">Refuser</button>`:""}${status!=="new"?`<button class="b2" data-id="${i.id}" data-to="new">Remettre à traiter</button>`:""}</div></div>`).join("")||`<p class="meta">Rien ici.</p>`;
+    h+=`</div>`;});
+  m.innerHTML=h;
+  m.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{status=b.dataset.st;load();});
+  document.getElementById("out").onclick=()=>{try{sessionStorage.removeItem("hdp-admin");}catch(_){} pw=""; login();};
+  m.querySelectorAll("[data-id]").forEach(b=>b.onclick=async()=>{b.disabled=true; try{await api("/api/admin/set",{method:"POST",body:JSON.stringify({id:+b.dataset.id,status:b.dataset.to})}); load();}catch(e){b.disabled=false; alert("Échec : "+e.message);}});
+}
+load();
+</script></body></html>
